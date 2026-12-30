@@ -6,6 +6,7 @@
 		"pi-roam-plugin"
 	],
 	"license": "MIT",
+	"repository": "github:raulbrito/pi-roam-kiro",
 	"type": "module",
 	"exports": {
 		"./contract": "./contract.ts"
