@@ -1,0 +1,9 @@
+.code {
+	margin: 0;
+	max-height: 24rem;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-family: monospace;
+	font-size: 0.85em;
+}

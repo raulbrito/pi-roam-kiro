@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "raulbrito.kiro",
+	"version": "0.1.0",
+	"title": "Kiro",
+	"description": "Kiro's own agent in Pi Roam's chat, through kiro-cli acp.",
+	"icon": "smart_toy",
+	"requires": ["pi.environments", "pi.harness", "pi.providers", "pi.sessions", "pi.transcript"]
+}
