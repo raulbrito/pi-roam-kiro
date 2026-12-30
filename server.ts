@@ -103,8 +103,11 @@ export default defineFacet((host, facet) => {
 			}
 		},
 		making: async ({ thing }, ctx) => {
+			const store = await ctx.get(KiroStore, {});
+			// Before kiro-cli starts; `made` checks again as it writes.
+			await store.allowMake({ thing }, ctx);
 			const setup = { models: await inWords(askModels()), folders: [], refreshedAt: epochNow() };
-			await (await ctx.get(KiroStore, {})).made({ thing, setup }, ctx);
+			await store.made({ thing, setup }, ctx);
 		},
 		deleted: async (thing, ctx) => {
 			await (await ctx.get(KiroStore, {})).removed({ thing }, ctx);

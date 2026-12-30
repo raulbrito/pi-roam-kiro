@@ -10,6 +10,7 @@ import {
 	invalid,
 	json,
 	method,
+	ne,
 	num,
 	obj,
 	opt,
@@ -18,6 +19,7 @@ import {
 	query,
 	SessionId,
 	str,
+	type Tx,
 } from "@earendil-works/pi-roam/v1";
 import { ModelRows, modelInfo, modelRows } from "@earendil-works/pi-roam/v1/server/providers";
 import { definitionOf, KiroModel } from "./catalog.ts";
@@ -45,12 +47,18 @@ const Chats = kiroPlugin.table("chats", {
 
 export const ALREADY_SENT = "raulbrito.kiro: this message was sent to Kiro already";
 
+/** Every Kiro on this device would share kiro-cli's one sign-in and list the same models, so there is one. */
+export const ONE_KIRO = "Kiro is set up already: there is one per device, because they all share kiro-cli's sign-in.";
+
 export const KiroStore = kiroPlugin.local("store", {
 	version: 1,
 	params: {},
 	members: {
 		rows: queries(Row, { one: obj(Of) }),
 		setup: method(obj(Of), obj({ setup: opt(Setup) })),
+		/** Refused (`ONE_KIRO`) when another Kiro is made already. */
+		allowMake: method(obj(Of)),
+		/** Refused (`ONE_KIRO`) as `allowMake`. */
 		made: method(Row),
 		setModels: method(obj({ ...Of, models: arr(KiroModel), refreshedAt: EpochMs })),
 		setFolders: method(obj({ ...Of, folders: arr(str()) })),
@@ -69,6 +77,14 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(KiroStore, (_params, self) => {
 		const setups = self.table(Setups);
 		const chats = self.table(Chats);
+		async function refuseAnother(tx: Tx, thing: KiroId): Promise<void> {
+			const others = await tx.page(
+				setups,
+				query(Setups).where((row) => ne(row.thing, thing)),
+				1,
+			);
+			if (others.items.length > 0) throw invalid("args", ONE_KIRO);
+		}
 		return {
 			rows: self.queries(
 				setups,
@@ -80,8 +96,14 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					const setup = (await tx.get(setups, { thing }))?.setup;
 					return setup === undefined ? {} : { setup };
 				}, ctx),
+			allowMake: ({ thing }, ctx) =>
+				self.tx(async (tx) => {
+					await refuseAnother(tx, thing);
+					return null;
+				}, ctx),
 			made: (row, ctx) =>
 				self.tx(async (tx) => {
+					await refuseAnother(tx, row.thing);
 					tx.put(setups, row);
 					return null;
 				}, ctx),
